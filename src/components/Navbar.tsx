@@ -1,15 +1,13 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Rocket } from "lucide-react";
+import logo from "@/assets/nextleap-logo.jpg";
 
 export const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/70 backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary shadow-glow">
-            <Rocket className="h-5 w-5 text-primary-foreground" />
-          </div>
+          <img src={logo} alt="NextLeap logo" className="h-9 w-9 rounded-xl object-cover" />
           <span className="font-display text-xl font-bold">NextLeap</span>
         </Link>
 
