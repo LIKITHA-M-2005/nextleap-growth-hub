@@ -1,42 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Rocket, Compass, Bookmark, User, Users, LogOut, Plus, X, Search } from "lucide-react";
+import { Rocket, Compass, Bookmark, User, Users, LogOut, Plus, X, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { opportunities, peers, type OpportunityType } from "@/data/mockData";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { getMyProfile, updateMyProfile, type Profile } from "@/services/profiles";
 
 type Tab = "feed" | "saved" | "connect" | "profile";
 
-interface UserData {
-  name: string;
-  email: string;
-  age?: string;
-  interests?: string[];
-  skills?: string[];
-}
-
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>("feed");
   const [filter, setFilter] = useState<OpportunityType | "All">("All");
   const [search, setSearch] = useState("");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [connectedIds, setConnectedIds] = useState<string[]>([]);
-  const [user, setUser] = useState<UserData | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [newSkill, setNewSkill] = useState("");
 
   useEffect(() => {
-    const raw = localStorage.getItem("nextleap_user");
-    if (!raw) {
-      navigate("/login");
+    if (authLoading) return;
+    if (!user) {
+      navigate("/login", { replace: true });
       return;
     }
-    setUser(JSON.parse(raw));
+    getMyProfile(user.id)
+      .then((p) => setProfile(p))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoadingProfile(false));
+
+    // Local UI-only state for saves/connections (will move to DB in next step)
     setSavedIds(JSON.parse(localStorage.getItem("nextleap_saved") || "[]"));
     setConnectedIds(JSON.parse(localStorage.getItem("nextleap_connected") || "[]"));
-  }, [navigate]);
+  }, [user, authLoading, navigate]);
 
   const persistSaved = (ids: string[]) => {
     setSavedIds(ids);
@@ -45,10 +46,6 @@ const Dashboard = () => {
   const persistConnected = (ids: string[]) => {
     setConnectedIds(ids);
     localStorage.setItem("nextleap_connected", JSON.stringify(ids));
-  };
-  const persistUser = (u: UserData) => {
-    setUser(u);
-    localStorage.setItem("nextleap_user", JSON.stringify(u));
   };
 
   const toggleSave = (id: string) => {
@@ -63,19 +60,31 @@ const Dashboard = () => {
     toast.success(connectedIds.includes(id) ? "Disconnected" : "Connected!");
   };
 
-  const addSkill = () => {
-    if (!user || !newSkill.trim()) return;
-    const skills = [...(user.skills || []), newSkill.trim()];
-    persistUser({ ...user, skills });
-    setNewSkill("");
+  const addSkill = async () => {
+    if (!profile || !user || !newSkill.trim()) return;
+    const skills = [...(profile.skills || []), newSkill.trim()];
+    try {
+      const updated = await updateMyProfile(user.id, { skills });
+      setProfile(updated);
+      setNewSkill("");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
-  const removeSkill = (s: string) => {
-    if (!user) return;
-    persistUser({ ...user, skills: (user.skills || []).filter((x) => x !== s) });
+  const removeSkill = async (s: string) => {
+    if (!profile || !user) return;
+    try {
+      const updated = await updateMyProfile(user.id, {
+        skills: (profile.skills || []).filter((x) => x !== s),
+      });
+      setProfile(updated);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
 
-  const logout = () => {
-    localStorage.removeItem("nextleap_user");
+  const logout = async () => {
+    await signOut();
     navigate("/");
   };
 
@@ -88,9 +97,16 @@ const Dashboard = () => {
     });
   }, [filter, search]);
 
-  if (!user) return null;
+  if (authLoading || loadingProfile || !user || !profile) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-gradient-soft">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  const initials = user.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+  const displayName = profile.name || user.email?.split("@")[0] || "there";
+  const initials = displayName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="min-h-screen bg-gradient-soft">
@@ -123,7 +139,7 @@ const Dashboard = () => {
           {tab === "feed" && (
             <div className="space-y-6">
               <div>
-                <h1 className="font-display text-3xl font-bold">Hey {user.name.split(" ")[0]} 👋</h1>
+                <h1 className="font-display text-3xl font-bold">Hey {displayName.split(" ")[0]} 👋</h1>
                 <p className="text-muted-foreground">Here's what's new for you today.</p>
               </div>
 
@@ -218,22 +234,22 @@ const Dashboard = () => {
                     {initials}
                   </div>
                   <div>
-                    <h2 className="font-display text-2xl font-bold">{user.name}</h2>
+                    <h2 className="font-display text-2xl font-bold">{displayName}</h2>
                     <p className="text-muted-foreground">{user.email}</p>
-                    {user.age && <p className="text-sm text-muted-foreground">Age {user.age}</p>}
+                    {profile.age && <p className="text-sm text-muted-foreground">Age {profile.age}</p>}
                   </div>
                 </div>
 
                 <div className="mt-8">
                   <h3 className="font-semibold mb-3">Skills</h3>
                   <div className="flex flex-wrap gap-2">
-                    {(user.skills || []).map((s) => (
+                    {(profile.skills || []).map((s) => (
                       <span key={s} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
                         {s}
                         <button onClick={() => removeSkill(s)} aria-label={`Remove ${s}`}><X className="h-3.5 w-3.5" /></button>
                       </span>
                     ))}
-                    {(!user.skills || user.skills.length === 0) && (
+                    {(!profile.skills || profile.skills.length === 0) && (
                       <p className="text-sm text-muted-foreground">No skills yet — add some below.</p>
                     )}
                   </div>
@@ -248,11 +264,11 @@ const Dashboard = () => {
                   </div>
                 </div>
 
-                {user.interests && user.interests.length > 0 && (
+                {profile.interests && profile.interests.length > 0 && (
                   <div className="mt-8">
                     <h3 className="font-semibold mb-3">Interests</h3>
                     <div className="flex flex-wrap gap-2">
-                      {user.interests.map((i) => (
+                      {profile.interests.map((i) => (
                         <span key={i} className="rounded-full bg-secondary px-3 py-1.5 text-sm">{i}</span>
                       ))}
                     </div>
@@ -271,12 +287,12 @@ const Dashboard = () => {
                 {initials}
               </div>
               <div className="min-w-0">
-                <p className="font-semibold truncate">{user.name}</p>
+                <p className="font-semibold truncate">{displayName}</p>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <Mini label="Skills" value={(user.skills || []).length} />
+              <Mini label="Skills" value={(profile.skills || []).length} />
               <Mini label="Saved" value={savedIds.length} />
               <Mini label="Peers" value={connectedIds.length} />
             </div>
