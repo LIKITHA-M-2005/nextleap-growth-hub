@@ -1,42 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Rocket, Compass, Bookmark, User, Users, LogOut, Plus, X, Search } from "lucide-react";
+import { Rocket, Compass, Bookmark, User, Users, LogOut, Plus, X, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { opportunities, peers, type OpportunityType } from "@/data/mockData";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { getMyProfile, updateMyProfile, type Profile } from "@/services/profiles";
 
 type Tab = "feed" | "saved" | "connect" | "profile";
 
-interface UserData {
-  name: string;
-  email: string;
-  age?: string;
-  interests?: string[];
-  skills?: string[];
-}
-
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>("feed");
   const [filter, setFilter] = useState<OpportunityType | "All">("All");
   const [search, setSearch] = useState("");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [connectedIds, setConnectedIds] = useState<string[]>([]);
-  const [user, setUser] = useState<UserData | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [newSkill, setNewSkill] = useState("");
 
   useEffect(() => {
-    const raw = localStorage.getItem("nextleap_user");
-    if (!raw) {
-      navigate("/login");
+    if (authLoading) return;
+    if (!user) {
+      navigate("/login", { replace: true });
       return;
     }
-    setUser(JSON.parse(raw));
+    getMyProfile(user.id)
+      .then((p) => setProfile(p))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoadingProfile(false));
+
+    // Local UI-only state for saves/connections (will move to DB in next step)
     setSavedIds(JSON.parse(localStorage.getItem("nextleap_saved") || "[]"));
     setConnectedIds(JSON.parse(localStorage.getItem("nextleap_connected") || "[]"));
-  }, [navigate]);
+  }, [user, authLoading, navigate]);
 
   const persistSaved = (ids: string[]) => {
     setSavedIds(ids);
@@ -45,10 +46,6 @@ const Dashboard = () => {
   const persistConnected = (ids: string[]) => {
     setConnectedIds(ids);
     localStorage.setItem("nextleap_connected", JSON.stringify(ids));
-  };
-  const persistUser = (u: UserData) => {
-    setUser(u);
-    localStorage.setItem("nextleap_user", JSON.stringify(u));
   };
 
   const toggleSave = (id: string) => {
@@ -63,19 +60,31 @@ const Dashboard = () => {
     toast.success(connectedIds.includes(id) ? "Disconnected" : "Connected!");
   };
 
-  const addSkill = () => {
-    if (!user || !newSkill.trim()) return;
-    const skills = [...(user.skills || []), newSkill.trim()];
-    persistUser({ ...user, skills });
-    setNewSkill("");
+  const addSkill = async () => {
+    if (!profile || !user || !newSkill.trim()) return;
+    const skills = [...(profile.skills || []), newSkill.trim()];
+    try {
+      const updated = await updateMyProfile(user.id, { skills });
+      setProfile(updated);
+      setNewSkill("");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
-  const removeSkill = (s: string) => {
-    if (!user) return;
-    persistUser({ ...user, skills: (user.skills || []).filter((x) => x !== s) });
+  const removeSkill = async (s: string) => {
+    if (!profile || !user) return;
+    try {
+      const updated = await updateMyProfile(user.id, {
+        skills: (profile.skills || []).filter((x) => x !== s),
+      });
+      setProfile(updated);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
 
-  const logout = () => {
-    localStorage.removeItem("nextleap_user");
+  const logout = async () => {
+    await signOut();
     navigate("/");
   };
 
