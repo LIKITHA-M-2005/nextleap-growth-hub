@@ -97,9 +97,16 @@ const Dashboard = () => {
     });
   }, [filter, search]);
 
-  if (!user) return null;
+  if (authLoading || loadingProfile || !user || !profile) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-gradient-soft">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  const initials = user.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+  const displayName = profile.name || user.email?.split("@")[0] || "there";
+  const initials = displayName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="min-h-screen bg-gradient-soft">
