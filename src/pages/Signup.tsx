@@ -85,15 +85,13 @@ const Signup = () => {
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="age">Age</Label>
-                  <Input id="age" type="number" min={12} max={25} value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="18" />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input id="password" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="age">Age</Label>
+                <Input id="age" type="number" min={12} max={25} value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="18" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="interests">Interests <span className="text-muted-foreground">(optional)</span></Label>
