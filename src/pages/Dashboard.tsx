@@ -139,7 +139,7 @@ const Dashboard = () => {
           {tab === "feed" && (
             <div className="space-y-6">
               <div>
-                <h1 className="font-display text-3xl font-bold">Hey {user.name.split(" ")[0]} 👋</h1>
+                <h1 className="font-display text-3xl font-bold">Hey {displayName.split(" ")[0]} 👋</h1>
                 <p className="text-muted-foreground">Here's what's new for you today.</p>
               </div>
 
@@ -234,22 +234,22 @@ const Dashboard = () => {
                     {initials}
                   </div>
                   <div>
-                    <h2 className="font-display text-2xl font-bold">{user.name}</h2>
+                    <h2 className="font-display text-2xl font-bold">{displayName}</h2>
                     <p className="text-muted-foreground">{user.email}</p>
-                    {user.age && <p className="text-sm text-muted-foreground">Age {user.age}</p>}
+                    {profile.age && <p className="text-sm text-muted-foreground">Age {profile.age}</p>}
                   </div>
                 </div>
 
                 <div className="mt-8">
                   <h3 className="font-semibold mb-3">Skills</h3>
                   <div className="flex flex-wrap gap-2">
-                    {(user.skills || []).map((s) => (
+                    {(profile.skills || []).map((s) => (
                       <span key={s} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
                         {s}
                         <button onClick={() => removeSkill(s)} aria-label={`Remove ${s}`}><X className="h-3.5 w-3.5" /></button>
                       </span>
                     ))}
-                    {(!user.skills || user.skills.length === 0) && (
+                    {(!profile.skills || profile.skills.length === 0) && (
                       <p className="text-sm text-muted-foreground">No skills yet — add some below.</p>
                     )}
                   </div>
@@ -264,11 +264,11 @@ const Dashboard = () => {
                   </div>
                 </div>
 
-                {user.interests && user.interests.length > 0 && (
+                {profile.interests && profile.interests.length > 0 && (
                   <div className="mt-8">
                     <h3 className="font-semibold mb-3">Interests</h3>
                     <div className="flex flex-wrap gap-2">
-                      {user.interests.map((i) => (
+                      {profile.interests.map((i) => (
                         <span key={i} className="rounded-full bg-secondary px-3 py-1.5 text-sm">{i}</span>
                       ))}
                     </div>
@@ -287,12 +287,12 @@ const Dashboard = () => {
                 {initials}
               </div>
               <div className="min-w-0">
-                <p className="font-semibold truncate">{user.name}</p>
+                <p className="font-semibold truncate">{displayName}</p>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <Mini label="Skills" value={(user.skills || []).length} />
+              <Mini label="Skills" value={(profile.skills || []).length} />
               <Mini label="Saved" value={savedIds.length} />
               <Mini label="Peers" value={connectedIds.length} />
             </div>
