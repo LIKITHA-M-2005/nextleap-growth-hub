@@ -132,7 +132,9 @@ const Signup = () => {
                 <Label htmlFor="interests">Interests <span className="text-muted-foreground">(optional)</span></Label>
                 <Input id="interests" value={form.interests} onChange={(e) => set("interests", e.target.value)} placeholder="Design, Web Dev, AI" />
               </div>
-              <Button type="submit" variant="hero" size="lg" className="w-full mt-2">Join NextLeap</Button>
+              <Button type="submit" variant="hero" size="lg" className="w-full mt-2" disabled={loading}>
+                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account...</> : "Join NextLeap"}
+              </Button>
             </form>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
