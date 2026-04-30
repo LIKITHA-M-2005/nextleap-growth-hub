@@ -42,15 +42,14 @@ const Signup = () => {
     }
 
     if (data.user) {
-      // Create / update profile row
-      await supabase.from("profiles").upsert({
-        id: data.user.id,
-        email: form.email,
-        name: form.name,
-        age: form.age,
-        interests,
-        skills: [],
-      });
+      // Update profile row (auto-created by trigger). Non-blocking — don't let it stop navigation.
+      supabase
+        .from("profiles")
+        .update({ email: form.email, name: form.name, age: form.age, interests })
+        .eq("id", data.user.id)
+        .then(({ error: pErr }) => {
+          if (pErr) console.error("Profile update failed:", pErr);
+        });
 
       localStorage.setItem(
         "nextleap_user",
