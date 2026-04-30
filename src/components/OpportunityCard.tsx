@@ -1,5 +1,6 @@
 import { Bookmark, BookmarkCheck, MapPin, Briefcase, GraduationCap, Calendar, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import type { Opportunity, OpportunityType } from "@/data/mockData";
 
 const typeMeta: Record<OpportunityType, { icon: any; color: string }> = {
@@ -54,7 +55,18 @@ export const OpportunityCard = ({ opportunity, saved, onToggleSave }: Props) => 
       </div>
 
       <div className="mt-5 flex gap-2">
-        <Button variant="hero" size="sm" className="flex-1">Apply</Button>
+        <Button
+          variant="hero"
+          size="sm"
+          className="flex-1"
+          onClick={() => {
+            toast.success(`Applied to ${opportunity.title}!`, {
+              description: `Your application to ${opportunity.org} has been submitted.`,
+            });
+          }}
+        >
+          {opportunity.type === "Course" || opportunity.type === "Event" ? "Join" : "Apply"}
+        </Button>
         <Button variant="outline" size="sm" onClick={onToggleSave}>
           {saved ? "Saved" : "Save"}
         </Button>
