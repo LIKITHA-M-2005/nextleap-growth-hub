@@ -2,9 +2,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { Sparkles, ArrowLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/nextleap-logo.jpg";
 import heroImage from "@/assets/hero-illustration.png";
 
@@ -12,11 +13,31 @@ const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return toast.error("Please fill in all fields");
-    localStorage.setItem("nextleap_user", JSON.stringify({ email, name: email.split("@")[0] }));
+    setLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setLoading(false);
+      if (error.message.toLowerCase().includes("invalid")) {
+        return toast.error("Incorrect email or password");
+      }
+      return toast.error(error.message);
+    }
+    // Cache lightweight profile for the dashboard
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("name, email, age, interests, skills")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    localStorage.setItem(
+      "nextleap_user",
+      JSON.stringify(profile ?? { email: data.user.email, name: data.user.email?.split("@")[0] })
+    );
+    setLoading(false);
     toast.success("Welcome back!");
     navigate("/dashboard");
   };
