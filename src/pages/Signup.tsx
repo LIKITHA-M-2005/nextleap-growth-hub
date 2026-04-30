@@ -2,28 +2,63 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { Sparkles, ArrowLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/nextleap-logo.jpg";
 import heroImage from "@/assets/hero-illustration.png";
 
 const Signup = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "", age: "", interests: "" });
+  const [loading, setLoading] = useState(false);
 
   const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.email || !form.password) return toast.error("Please fill in required fields");
-    localStorage.setItem("nextleap_user", JSON.stringify({
-      name: form.name,
+    if (form.password.length < 6) return toast.error("Password must be at least 6 characters");
+
+    setLoading(true);
+    const interests = form.interests.split(",").map((s) => s.trim()).filter(Boolean);
+
+    const { data, error } = await supabase.auth.signUp({
       email: form.email,
-      age: form.age,
-      interests: form.interests.split(",").map((s) => s.trim()).filter(Boolean),
-      skills: [],
-    }));
+      password: form.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+        data: { name: form.name, age: form.age, interests },
+      },
+    });
+
+    if (error) {
+      setLoading(false);
+      if (error.message.toLowerCase().includes("registered")) {
+        return toast.error("This email is already registered. Try logging in instead.");
+      }
+      return toast.error(error.message);
+    }
+
+    if (data.user) {
+      // Create / update profile row
+      await supabase.from("profiles").upsert({
+        id: data.user.id,
+        email: form.email,
+        name: form.name,
+        age: form.age,
+        interests,
+        skills: [],
+      });
+
+      localStorage.setItem(
+        "nextleap_user",
+        JSON.stringify({ name: form.name, email: form.email, age: form.age, interests, skills: [] })
+      );
+    }
+
+    setLoading(false);
     toast.success("Welcome to NextLeap! 🚀");
     navigate("/dashboard");
   };
