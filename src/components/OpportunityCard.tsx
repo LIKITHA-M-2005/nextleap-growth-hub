@@ -54,7 +54,18 @@ export const OpportunityCard = ({ opportunity, saved, onToggleSave }: Props) => 
       </div>
 
       <div className="mt-5 flex gap-2">
-        <Button variant="hero" size="sm" className="flex-1">Apply</Button>
+        <Button
+          variant="hero"
+          size="sm"
+          className="flex-1"
+          onClick={() => {
+            toast.success(`Applied to ${opportunity.title}!`, {
+              description: `Your application to ${opportunity.org} has been submitted.`,
+            });
+          }}
+        >
+          {opportunity.type === "Course" || opportunity.type === "Event" ? "Join" : "Apply"}
+        </Button>
         <Button variant="outline" size="sm" onClick={onToggleSave}>
           {saved ? "Saved" : "Save"}
         </Button>
