@@ -1,5 +1,6 @@
 import { Bookmark, BookmarkCheck, MapPin, Briefcase, GraduationCap, Calendar, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import type { Opportunity, OpportunityType } from "@/data/mockData";
 
 const typeMeta: Record<OpportunityType, { icon: any; color: string }> = {
