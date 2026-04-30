@@ -99,7 +99,9 @@ const Login = () => {
                 <Label htmlFor="password">Password</Label>
                 <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              <Button type="submit" variant="hero" size="lg" className="w-full">Log in</Button>
+              <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Logging in...</> : "Log in"}
+              </Button>
             </form>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
